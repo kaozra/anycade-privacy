@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Join Anycade Session</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050506;
+      --panel: #10131b;
+      --text: #f6f8fc;
+      --muted: #aeb6c6;
+      --cyan: #21e6ff;
+      --pink: #ff2bd6;
+      --line: rgba(255,255,255,.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 12%, rgba(33,230,255,.18), transparent 28rem),
+        radial-gradient(circle at 88% 22%, rgba(255,43,214,.14), transparent 24rem),
+        var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    main {
+      width: min(680px, 100%);
+      background: rgba(16,19,27,.9);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: clamp(24px, 6vw, 42px);
+      box-shadow: 0 18px 60px rgba(0,0,0,.38);
+    }
+    .brand {
+      margin: 0 0 4px;
+      font-size: clamp(2.2rem, 9vw, 4rem);
+      line-height: .95;
+      letter-spacing: .04em;
+      background: linear-gradient(90deg, var(--cyan), #8f5bff, var(--pink));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-weight: 800;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(1.25rem, 4vw, 1.8rem);
+    }
+    p { color: var(--muted); line-height: 1.55; }
+    .session {
+      margin: 20px 0;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,.045);
+    }
+    .label {
+      display: block;
+      color: var(--muted);
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+    }
+    .code {
+      display: block;
+      margin-top: 4px;
+      font-size: clamp(1.5rem, 8vw, 2.8rem);
+      font-weight: 800;
+      letter-spacing: .08em;
+      color: var(--cyan);
+      overflow-wrap: anywhere;
+    }
+    .meta { margin-top: 8px; color: var(--muted); }
+    .actions {
+      display: grid;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    a.button {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      border-radius: 999px;
+      padding: 13px 18px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      color: var(--text);
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.07);
+    }
+    a.primary {
+      color: #021014;
+      background: linear-gradient(90deg, var(--cyan), #8ff5ff);
+      border: 0;
+    }
+    noscript {
+      display: block;
+      margin-top: 18px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="brand">ANYCADE</p>
+    <h1 id="title">Join multiplayer session</h1>
+    <p id="lead">Opening Anycade…</p>
+
+    <section class="session">
+      <span class="label" id="code-label">Code</span>
+      <span class="code" id="session-code">----</span>
+      <div class="meta" id="session-meta"></div>
+    </section>
+
+    <div class="actions">
+      <a class="button primary" id="open-app" href="#">Open Anycade</a>
+      <a class="button" id="install-app" href="https://play.google.com/store/apps/details?id=com.anycade.app">Install Anycade</a>
+    </div>
+    <noscript>JavaScript is required to pass the code into Anycade.</noscript>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const german = (navigator.language || "").toLowerCase().startsWith("de");
+    const t = (de, en) => german ? de : en;
+    // Test builds ("a=t") have their own package and link scheme.
+    const testApp = params.get("a") === "t";
+    const scheme = testApp ? "anycade-atest" : "anycade";
+    const pkg = testApp ? "com.anycade.app.atest" : "com.anycade.app";
+    const store = `https://play.google.com/store/apps/details?id=com.anycade.app`;
+
+    const codeEl = document.getElementById("session-code");
+    const metaEl = document.getElementById("session-meta");
+    const openEl = document.getElementById("open-app");
+    const installEl = document.getElementById("install-app");
+    document.getElementById("title").textContent = t("Mitspielen", "Play together");
+    document.getElementById("lead").textContent = t("Anycade wird geöffnet und verbindet dich automatisch.", "Anycade opens and connects you automatically.");
+    openEl.textContent = t("In Anycade öffnen", "Open in Anycade");
+    installEl.textContent = t("Anycade installieren", "Install Anycade");
+
+    // Online code: 10 characters, shown as XXXXX-XXXXX (Crockford base32).
+    const online = (params.get("c") || "").trim().toUpperCase().replace(/[^0-9A-Z]/g, "");
+    // Older Wi-Fi invites carry code + system.
+    const code = (params.get("code") || "").trim().toUpperCase();
+    const system = (params.get("system") || "").trim().toLowerCase();
+
+    let query = null;
+    if (/^[0-9A-HJKMNP-TV-Z]{10}$/.test(online)) {
+      const pretty = `${online.slice(0, 5)}-${online.slice(5)}`;
+      query = `c=${pretty}`;
+      codeEl.textContent = pretty;
+      metaEl.textContent = t("Beide brauchen dasselbe Spiel.", "Both need the same game.");
+    } else if (/^[A-Z0-9][A-Z0-9-]{2,30}[A-Z0-9]$/.test(code) && system) {
+      const invite = new URLSearchParams();
+      ["code", "system", "mode", "expires", "core", "coreVersion", "romSha256", "sessionParams", "name", "title", "ver"].forEach((key) => {
+        const value = params.get(key);
+        if (value) invite.set(key, value);
+      });
+      query = invite.toString();
+      codeEl.textContent = code;
+      metaEl.textContent = system.toUpperCase();
+    }
+
+    if (query) {
+      const fallback = encodeURIComponent(store);
+      const intentUrl = `intent://join?${query}#Intent;scheme=${scheme};package=${pkg};S.browser_fallback_url=${fallback};end`;
+      const customUrl = `${scheme}://join?${query}`;
+      openEl.href = /android/i.test(navigator.userAgent) ? intentUrl : customUrl;
+      // Straight into the app: the tap on the chat link counts as the user's gesture.
+      window.location.href = openEl.href;
+    } else {
+      codeEl.textContent = t("UNGÜLTIG", "INVALID");
+      metaEl.textContent = t("Dieser Link enthält keinen gültigen Anycade-Code.", "This link does not contain a valid Anycade code.");
+      document.getElementById("lead").textContent = "";
+      openEl.setAttribute("aria-disabled", "true");
+      openEl.style.pointerEvents = "none";
+      openEl.style.opacity = ".45";
+    }
+  </script>
+</body>
+</html>
